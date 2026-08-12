@@ -74,7 +74,7 @@ python -m src.data          # Task_2.xlsx → artifacts/{train,val,test}.jsonl
 python -m src.t5_data_v36   # → artifacts/t5_v36_{train,val}.jsonl
 ```
 
-**2. Fine-tune T5** (~2 min on an RTX 5060)
+**2. Fine-tune T5** (~2 min on a single consumer GPU)
 
 ```bash
 python -m src.t5_train_v36  # → artifacts/t5_model_v36/
