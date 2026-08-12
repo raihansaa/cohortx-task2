@@ -1,0 +1,19 @@
+# Full pipeline (training + model inference).
+# For the CPU reproduction only, requirements.txt is enough.
+
+-r requirements.txt
+
+# T5 fine-tuning and BioLORD embeddings
+torch==2.11.0                 # +cu128 build; an RTX 50-series (Blackwell) card needs the cu128 wheel
+transformers==5.9.0
+sentence-transformers==5.5.1
+
+# Quantised GGUF inference (BioMistral, Llama-3.1) on CPU
+llama-cpp-python==0.3.23
+
+# QLoRA fine-tuning — run on a Kaggle T4, whose preinstalled versions were used.
+# Unpinned because they were not part of the local environment.
+peft
+bitsandbytes
+datasets
+accelerate

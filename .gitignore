@@ -1,0 +1,17 @@
+# Model weights — regenerate with the training steps in README.md
+artifacts/t5_model_v36/
+artifacts/biomistral_qlora/
+artifacts/biomistral_finetuned/
+artifacts/llama31_model/
+*.gguf
+*.safetensors
+*.bin
+
+# Pipeline output (the run scripts create submissions/ themselves)
+submissions/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
