@@ -1,12 +1,9 @@
 """v55 — Ensemble per-row selection: Llama-3.1 vs BioMistral v50.
 
-For each row, we have outputs from both models. We pick the better one
-using cross-scoring: score each candidate against ALL other candidates
-from the same row. The candidate that is most "agreed upon" wins.
-
-Since we don't have gold for test, we use self-consistency:
-  - For val: also compare against gold (oracle) to verify the approach
-  - For test: cross-score between the two candidates + triple count heuristic
+For each row, keep one of the two models' outputs. pick_best_per_row was meant
+to cross-score them, but row_score is symmetric, so both cross-scores are equal
+and the 0.001 * len term decides: in effect it keeps the larger triple set
+(same as pick_longer_per_row except on equal-length rows). Left as submitted.
 
 """
 from __future__ import annotations
@@ -66,7 +63,7 @@ def build_v50_preds(cache, bio, crit_index):
 
 
 def cross_score(pred_a, pred_b):
-    """Score pred_a against pred_b using row_score (asymmetric-ish via Hungarian)."""
+    """Score pred_a against pred_b using row_score (symmetric: equals cross_score(pred_b, pred_a))."""
     if not pred_a or not pred_b:
         return 0.0
     return row_score(pred_a, pred_b)
@@ -77,11 +74,11 @@ def pick_best_per_row(preds_a, preds_b):
     chosen = []
     picks = {"a": 0, "b": 0}
     for pa, pb in zip(preds_a, preds_b):
-        # Cross-score: how well does A explain B, and vice versa
+        # Cross-score A against B, and B against A
         ab = cross_score(pa, pb)  # score A as "gold", B as "pred"
         ba = cross_score(pb, pa)  # score B as "gold", A as "pred"
-        # The one that better "covers" the other is likely more complete
-        # Also consider: the one with more triples is likely more complete (under-extraction is #1 issue)
+        # row_score is symmetric, so ab == ba and these cancel;
+        # the length term below decides every row.
         score_a = ba + 0.001 * len(pa)  # slight preference for more triples
         score_b = ab + 0.001 * len(pb)
         if score_a >= score_b:

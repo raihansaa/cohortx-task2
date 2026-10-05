@@ -42,17 +42,19 @@ selector picks between them.
   lexical k=1 retrieval                           │
         └────────────────────┬────────────────────┘
                              │
-                   cross-score both ways with
-                   FM3S + Hungarian matching;
-                   keep the better-explained one
+                   keep the larger triple set
+                   (FM3S cross-scores are symmetric,
+                    so triple count decides)
                              │
                     final triple set
 ```
 
-**Why cross-scoring works as a selector.** There is no gold at test time, so we
-score each branch's output *against the other branch's output* using the task
-metric itself, in both directions. The output that better "explains" its
-counterpart wins, tie-broken slightly toward the larger triple set.
+**How the selector decides.** `pick_best_per_row` was meant to score each
+branch's output against the other's in both directions. Our FM3S scorer is
+symmetric, though, so the two cross-scores are always equal and the
+`0.001 * len` term decides every row. In effect the selector keeps the larger
+triple set, the same as `pick_longer_per_row` except on equal-length rows,
+where floating-point rounding decides. The code is left as submitted.
 
 **Why cardinality matters more than recall.** FM3S zero-pads unmatched triples,
 so over-generating is directly penalised. Every component is tuned to match gold
@@ -109,7 +111,7 @@ python run_v56_multisample.py
 ```
 
 Runs Llama-3.1 with 5 samples per row, picks the self-consistent one, then
-cross-scores against Branch A and writes
+keeps whichever of it and the Branch A output has more triples, and writes
 `submissions/submission_v56_ensemble.csv` — the submitted file. It imports
 `build_v50_preds` and `pick_best_per_row` from `run_v55_ensemble.py`, which is
 why that file is present; `run_v55_ensemble.py` is a module here, not an entry
@@ -147,7 +149,7 @@ deterministic; not doing so was a mistake worth documenting.
 | `run_v38a_fixed.py`, `run_v38b_submit.py` | T5 per-criterion candidates (val / test) |
 | `run_v50_finetuned.py` | Fine-tuned BioMistral per-criterion extraction — **Branch A** |
 | `run_v56_multisample.py` | Multi-sample self-consistency, ensemble, submission — **Branch B** |
-| `run_v55_ensemble.py` | Cross-scoring selector; imported by the step above |
+| `run_v55_ensemble.py` | Per-row selector (in effect keeps the larger triple set); imported by the step above |
 | `artifacts/` | Data splits and cached model outputs |
 
 The run scripts create a `submissions/` directory on first use and write their
